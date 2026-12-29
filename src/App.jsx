@@ -3,6 +3,7 @@ import Header from "./components/Header";
 import NewsFeed from "./components/NewsFeed";
 import PostComposer from "./components/PostComposer";
 import Footer from "./components/Footer";
+import MapView from "./components/MapView";
 import { initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
 
@@ -88,6 +89,9 @@ function App() {
   const [apiError, setApiError] = useState("");
   const [sendingPost, setSendingPost] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [postLocation, setPostLocation] = useState(null);
 
   const loadApiPosts = useCallback(async () => {
     setApiLoading(true);
@@ -166,7 +170,7 @@ function App() {
     setActiveView("profile");
   }
 
-  async function handleCreatePost(content, image) {
+  async function handleCreatePost(content, image, location = null) {
     setSendingPost(true);
     setSendError("");
     try {
@@ -175,9 +179,11 @@ function App() {
         id: `p-${Date.now()}`, author: user.name, authorId: user.id,
         avatar: user.avatar || "", time: new Date().toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
         createdAt: Date.now(), content: content.trim(), image: image || "", source: "local",
-        likes: 0, likedBy: [], comments: []
+        likes: 0, likedBy: [], comments: [],
+        ...(location ? { location: { lng: location.lng, lat: location.lat } } : {})
       };
       setPosts(prev => [newPost, ...prev]);
+      setPostLocation(null);
       setSearchText(""); setSortBy("newest"); setActiveFilter("all"); setActiveView("feed");
       setNotice("Bài viết của bạn đã được chia sẻ!");
       return true;
@@ -297,7 +303,9 @@ function App() {
           ) : (
             <>
               <div className="welcome-banner"><div><span className="eyebrow">KHÔNG GIAN HỌC TẬP CỦA BẠN</span><h1>Xin chào, {user.name.split(" ").slice(-1)[0]}! <span>👋</span></h1><p>Cập nhật hoạt động, chia sẻ kiến thức và kết nối cùng nhau.</p></div><div className="banner-mark">LS</div></div>
-              <PostComposer user={user} onCreatePost={handleCreatePost} sending={sendingPost}/>
+              <div className="map-toggle-row"><button type="button" className="toggle-feed" onClick={() => setShowMap(value => !value)}>{showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}</button></div>
+              {showMap && <section className="map-panel"><div className="map-panel-heading"><div><span className="eyebrow">MAPBOX COMMUNITY</span><h2>Bản đồ cộng đồng Letters Social Mini</h2></div></div><MapView onLocationChange={setSelectedLocation}/>{selectedLocation ? <div className="map-selection"><p>Đã chọn: {selectedLocation.lat.toFixed(5)}, {selectedLocation.lng.toFixed(5)}</p><button type="button" onClick={() => { setPostLocation(selectedLocation); setNotice("Đã chọn vị trí đính kèm cho bài đăng tiếp theo."); }}>Sử dụng vị trí này cho bài đăng</button></div> : <p className="map-hint">Nhấn vào bản đồ hoặc tìm kiếm địa điểm để chọn vị trí.</p>}</section>}
+              <PostComposer user={user} onCreatePost={handleCreatePost} sending={sendingPost} location={postLocation} onClearLocation={() => setPostLocation(null)}/>
               {sendError && <div className="auth-error" role="alert">{sendError}</div>}
               {notice && <div className="notice-message" role="status"><span>✓</span>{notice}<button type="button" onClick={() => setNotice("")} aria-label="Đóng thông báo">×</button></div>}
               <div className="feed-toolbar"><div><span className="eyebrow">YOUR COMMUNITY</span><h2>Bảng tin</h2><p className="feed-subtitle">Những câu chuyện mới nhất từ cộng đồng học tập.</p></div><button className="toggle-feed" onClick={() => setShowFeed(prev => !prev)}>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"} <span>{showFeed ? "⌃" : "⌄"}</span></button></div>

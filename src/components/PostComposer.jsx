@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 
-function PostComposer({ user, onCreatePost, sending = false }) {
+function PostComposer({ user, onCreatePost, sending = false, location = null, onClearLocation }) {
   const [content, setContent] = useState("");
   const [image, setImage] = useState("");
   const [imageName, setImageName] = useState("");
@@ -19,7 +19,7 @@ function PostComposer({ user, onCreatePost, sending = false }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!content.trim() && !image) return;
-    const success = await onCreatePost(content, image);
+    const success = await onCreatePost(content, image, location);
     if (success) {
       setContent(""); setImage(""); setImageName("");
       if (inputRef.current) inputRef.current.value = "";
@@ -32,6 +32,7 @@ function PostComposer({ user, onCreatePost, sending = false }) {
       <div><strong>Chia sẻ điều bạn đang nghĩ</strong><span>Xin chào {user.name}, cộng đồng đang lắng nghe bạn.</span></div>
     </div>
     <textarea className="composer-textarea" value={content} onChange={e => setContent(e.target.value)} placeholder="Bạn đang nghĩ gì? Chia sẻ với mọi người..." rows={3} maxLength={1000}/>
+    {location && <div className="composer-location"><span>⌖ Có vị trí đính kèm · {location.lat.toFixed(5)}, {location.lng.toFixed(5)}</span><button type="button" onClick={onClearLocation}>Bỏ vị trí</button></div>}
     {image && <div className="image-preview-wrap"><img className="composer-image-preview" src={image} alt="Ảnh xem trước"/><button type="button" className="remove-image" onClick={() => {setImage("");setImageName("");if(inputRef.current)inputRef.current.value="";}}>×</button><small>{imageName}</small></div>}
     <div className="composer-bottom"><div className="composer-tools"><label className="attach-image">▧ <span>Ảnh / Video</span><input ref={inputRef} type="file" accept="image/*" onChange={handleImage} hidden/></label><small>{content.length}/1000</small></div><button type="submit" disabled={sending || (!content.trim() && !image)}>{sending ? "Đang gửi..." : <><span>＋</span> Đăng bài</>}</button></div>
   </form>;

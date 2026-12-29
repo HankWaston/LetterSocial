@@ -80,6 +80,7 @@ function PostCard({ post, onLike, onComment, onLikeComment, onDeletePost, onUpda
     </form>}
     {!editing && post.content && <p className="post-content">{post.content}{post.editedAt && <small className="post-edited-label"> · Đã chỉnh sửa</small>}</p>}
     {!editing && post.image && <img className="post-image" src={post.image} alt="Ảnh đính kèm bài viết"/>}
+    {post.location && <p className="post-location">⌖ Có vị trí đính kèm · {Number(post.location.lat).toFixed(5)}, {Number(post.location.lng).toFixed(5)}</p>}
     <div className="post-engagement"><span>💜 {post.likes || 0} lượt thích</span><button type="button" onClick={() => setShowComments(value => !value)}>{(post.comments || []).length} bình luận</button></div>
     <div className="post-divider"/>
     <div className="post-actions"><button className={`like-button ${liked ? "is-liked" : ""}`} onClick={() => onLike(post.id)}><span>{liked ? "♥" : "♡"}</span> {liked ? "Đã thích" : "Thích"}</button><button className="comment-action" onClick={() => setShowComments(value => !value)}>▤ Bình luận</button><button className="share-action" onClick={() => { if (navigator.clipboard) navigator.clipboard.writeText(`${post.author}: ${post.content || "Ảnh trên Letters Social"}`); }}>↗ Chia sẻ</button></div>

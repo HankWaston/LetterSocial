@@ -48,3 +48,13 @@ npm run build
 - Khu vực tải avatar / ảnh bìa dùng nút tải ảnh đồng bộ màu sắc với giao diện, có xem trước và gỡ ảnh.
 - Chủ bài viết có thể sửa nội dung, thay ảnh hoặc gỡ ảnh rồi lưu thay đổi.
 - Người dùng chỉ được sửa bài viết do chính tài khoản của mình tạo.
+
+
+## Buổi 9 – Tích hợp Mapbox
+
+1. Chạy `npm install` để cài các thư viện trong `package.json`.
+2. Sao chép `.env.example` thành `.env.local`.
+3. Thay giá trị mẫu bằng Mapbox Public Access Token (bắt đầu bằng `pk.`). Không dùng Secret Token.
+4. Khởi động lại bằng `npm run dev`.
+
+Bản đồ chỉ hoạt động khi có token hợp lệ và kết nối Internet. File `.env.local` đã được Git ignore. Vị trí đính kèm bài đăng được lưu trong React State/localStorage của trình duyệt; JSONPlaceholder không lưu trường vị trí.
