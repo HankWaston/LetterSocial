@@ -1,9 +1,15 @@
+import "./App.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import Header from "./components/Header";
-import NewsFeed from "./components/NewsFeed";
-import PostComposer from "./components/PostComposer";
 import Footer from "./components/Footer";
-import MapView from "./components/MapView";
+import Navigation from "./components/Navigation.jsx";
+import HomePage from "./pages/HomePage.jsx";
+import CreatePostPage from "./pages/CreatePostPage.jsx";
+import MapPage from "./pages/MapPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import AboutPage from "./pages/AboutPage.jsx";
+import HelpPage from "./pages/HelpPage.jsx";
 import { initialPosts } from "./data/posts";
 import { getPosts, sendPost } from "./services/postService";
 
@@ -72,6 +78,7 @@ function AuthScreen({ onLogin, onRegister }) {
 }
 
 function App() {
+  const navigate = useNavigate();
   const [user, setUser] = useState(() => readStorage(USER_KEY, null));
   const [posts, setPosts] = useState(() => readStorage(POSTS_KEY, initialPosts.map((post, index) => ({
     ...post, createdAt: Date.now() - (initialPosts.length - index) * 3600000,
@@ -83,13 +90,11 @@ function App() {
   const [sortBy, setSortBy] = useState("newest");
   const [activeFilter, setActiveFilter] = useState("all");
   const [notice, setNotice] = useState("");
-  const [activeView, setActiveView] = useState("feed");
   const [selectedProfileId, setSelectedProfileId] = useState(null);
   const [apiLoading, setApiLoading] = useState(false);
   const [apiError, setApiError] = useState("");
   const [sendingPost, setSendingPost] = useState(false);
   const [sendError, setSendError] = useState("");
-  const [showMap, setShowMap] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [postLocation, setPostLocation] = useState(null);
 
@@ -110,7 +115,6 @@ function App() {
   }, []);
 
   useEffect(() => { loadApiPosts(); }, [loadApiPosts]);
-
   useEffect(() => { localStorage.setItem(POSTS_KEY, JSON.stringify(posts)); }, [posts]);
   useEffect(() => { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }, [accounts]);
   useEffect(() => {
@@ -146,7 +150,8 @@ function App() {
 
   function logout() {
     setUser(null);
-    setActiveView("feed");
+    setSelectedProfileId(null);
+    navigate("/");
   }
 
   function updateProfile(updates) {
@@ -167,7 +172,7 @@ function App() {
 
   function openProfile(profileId) {
     setSelectedProfileId(profileId);
-    setActiveView("profile");
+    navigate("/profile");
   }
 
   async function handleCreatePost(content, image, location = null) {
@@ -177,14 +182,16 @@ function App() {
       await sendPost({ author: user.name, topic: "Chia sẻ", content: content.trim() });
       const newPost = {
         id: `p-${Date.now()}`, author: user.name, authorId: user.id,
-        avatar: user.avatar || "", time: new Date().toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
+        avatar: user.avatar || "",
+        time: new Date().toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }),
         createdAt: Date.now(), content: content.trim(), image: image || "", source: "local",
         likes: 0, likedBy: [], comments: [],
         ...(location ? { location: { lng: location.lng, lat: location.lat } } : {})
       };
       setPosts(prev => [newPost, ...prev]);
       setPostLocation(null);
-      setSearchText(""); setSortBy("newest"); setActiveFilter("all"); setActiveView("feed");
+      setSearchText(""); setSortBy("newest"); setActiveFilter("all");
+      navigate("/");
       setNotice("Bài viết của bạn đã được chia sẻ!");
       return true;
     } catch (error) {
@@ -268,10 +275,16 @@ function App() {
 
   const myPosts = posts.filter(post => post.authorId === user.id).length;
   const totalLikes = posts.reduce((sum, post) => sum + post.likes, 0);
+  const feedProps = {
+    onLike: handleLike, onComment: handleComment, onLikeComment: handleLikeComment,
+    onDeletePost: handleDeletePost, onUpdatePost: handleUpdatePost,
+    onOpenProfile: openProfile, user
+  };
 
   return (
     <div className="app-shell">
-      <Header user={user} onLogout={logout} onHome={() => { setActiveView("feed"); setActiveFilter("all"); }} onProfile={() => openProfile(user.id)} />
+      <Header user={user} onLogout={logout} onHome={() => { setActiveFilter("all"); navigate("/"); }} onProfile={() => openProfile(user.id)} />
+      <Navigation onProfile={() => setSelectedProfileId(user.id)} />
       <main className="social-layout">
         <aside className="left-sidebar">
           <section className="profile-panel">
@@ -280,48 +293,50 @@ function App() {
             <h2>{user.name}</h2><p>{user.bio || "Thành viên Letters Social"}</p>
             <div className="profile-stats"><div><strong>{myPosts}</strong><span>Bài viết</span></div><div><strong>{totalLikes}</strong><span>Lượt thích</span></div></div>
           </section>
-          <nav className="side-menu" aria-label="Điều hướng">
-            <button className={`side-menu-item ${activeView === "feed" ? "active" : ""}`} onClick={() => { setActiveView("feed"); setActiveFilter("all"); }}><span>⌂</span> Bảng tin</button>
-            <button className={`side-menu-item ${activeFilter === "mine" ? "active" : ""}`} onClick={() => { setActiveView("feed"); setActiveFilter("mine"); }}><span>▣</span> Bài viết của tôi</button>
-            <button className={`side-menu-item ${activeFilter === "popular" ? "active" : ""}`} onClick={() => { setActiveView("feed"); setActiveFilter("popular"); }}><span>◎</span> Bài viết nổi bật</button>
-            <button className={`side-menu-item ${activeView === "profile" && selectedProfileId === user.id ? "active" : ""}`} onClick={() => openProfile(user.id)}><span>◉</span> Trang cá nhân</button>
+          <nav className="side-menu" aria-label="Điều hướng bảng tin">
+            <button type="button" className={`side-menu-item ${activeFilter === "all" ? "active" : ""}`} onClick={() => { setActiveFilter("all"); navigate("/"); }}><span>⌂</span> Bảng tin</button>
+            <button type="button" className={`side-menu-item ${activeFilter === "mine" ? "active" : ""}`} onClick={() => { setActiveFilter("mine"); navigate("/"); }}><span>▣</span> Bài viết của tôi</button>
+            <button type="button" className={`side-menu-item ${activeFilter === "popular" ? "active" : ""}`} onClick={() => { setActiveFilter("popular"); navigate("/"); }}><span>◎</span> Bài viết nổi bật</button>
+            <button type="button" className="side-menu-item" onClick={() => openProfile(user.id)}><span>◉</span> Trang cá nhân</button>
           </nav>
           <div className="sidebar-note"><span className="note-icon">✦</span><strong>Mỗi ngày một điều mới</strong><p>Cùng chia sẻ kiến thức và tiến bộ qua từng bài học.</p></div>
         </aside>
 
         <section className="main-column">
-          {activeView === "profile" ? (
-            <PublicProfile
+          <Routes>
+            <Route path="/" element={<HomePage
+              user={user} posts={posts} visiblePosts={visiblePosts}
+              totalApiPosts={posts.filter(post => post.source === "api").length}
+              totalLocalPosts={posts.filter(post => post.source !== "api").length}
+              apiLoading={apiLoading} apiError={apiError} onReload={loadApiPosts}
+              showFeed={showFeed} setShowFeed={setShowFeed}
+              searchText={searchText} setSearchText={setSearchText}
+              sortBy={sortBy} setSortBy={setSortBy}
+              activeFilter={activeFilter} setActiveFilter={setActiveFilter}
+              feedProps={feedProps} notice={notice} onDismissNotice={() => setNotice("")}
+            />}/>
+            <Route path="/create" element={<CreatePostPage
+              user={user} onCreatePost={handleCreatePost} sending={sendingPost}
+              sendError={sendError} location={postLocation} onClearLocation={() => setPostLocation(null)}
+            />}/>
+            <Route path="/map" element={<MapPage
+              selectedLocation={selectedLocation} onLocationChange={setSelectedLocation}
+              postLocation={postLocation}
+              onUseLocation={() => { setPostLocation(selectedLocation); setNotice("Đã chọn vị trí đính kèm cho bài đăng tiếp theo."); }}
+              onClearPostLocation={() => setPostLocation(null)}
+            />}/>
+            <Route path="/profile" element={<ProfilePage><PublicProfile
               profile={accounts.find(account => account.id === selectedProfileId) || user}
               currentUser={user}
-              posts={posts.filter(post => post.authorId === selectedProfileId)}
-              isOwnProfile={selectedProfileId === user.id}
-              onBack={() => { setActiveView("feed"); setSelectedProfileId(null); }}
-              onSave={updateProfile}
-              feedProps={{ onLike: handleLike, onComment: handleComment, onLikeComment: handleLikeComment, onDeletePost: handleDeletePost, onUpdatePost: handleUpdatePost, onOpenProfile: openProfile, user }}
-            />
-          ) : (
-            <>
-              <div className="welcome-banner"><div><span className="eyebrow">KHÔNG GIAN HỌC TẬP CỦA BẠN</span><h1>Xin chào, {user.name.split(" ").slice(-1)[0]}! <span>👋</span></h1><p>Cập nhật hoạt động, chia sẻ kiến thức và kết nối cùng nhau.</p></div><div className="banner-mark">LS</div></div>
-              <div className="map-toggle-row"><button type="button" className="toggle-feed" onClick={() => setShowMap(value => !value)}>{showMap ? "Ẩn bản đồ" : "Hiện bản đồ"}</button></div>
-              {showMap && <section className="map-panel"><div className="map-panel-heading"><div><span className="eyebrow">MAPBOX COMMUNITY</span><h2>Bản đồ cộng đồng Letters Social Mini</h2></div></div><MapView onLocationChange={setSelectedLocation}/>{selectedLocation ? <div className="map-selection"><p>Đã chọn: {selectedLocation.lat.toFixed(5)}, {selectedLocation.lng.toFixed(5)}</p><button type="button" onClick={() => { setPostLocation(selectedLocation); setNotice("Đã chọn vị trí đính kèm cho bài đăng tiếp theo."); }}>Sử dụng vị trí này cho bài đăng</button></div> : <p className="map-hint">Nhấn vào bản đồ hoặc tìm kiếm địa điểm để chọn vị trí.</p>}</section>}
-              <PostComposer user={user} onCreatePost={handleCreatePost} sending={sendingPost} location={postLocation} onClearLocation={() => setPostLocation(null)}/>
-              {sendError && <div className="auth-error" role="alert">{sendError}</div>}
-              {notice && <div className="notice-message" role="status"><span>✓</span>{notice}<button type="button" onClick={() => setNotice("")} aria-label="Đóng thông báo">×</button></div>}
-              <div className="feed-toolbar"><div><span className="eyebrow">YOUR COMMUNITY</span><h2>Bảng tin</h2><p className="feed-subtitle">Những câu chuyện mới nhất từ cộng đồng học tập.</p></div><button className="toggle-feed" onClick={() => setShowFeed(prev => !prev)}>{showFeed ? "Ẩn bảng tin" : "Hiện bảng tin"} <span>{showFeed ? "⌃" : "⌄"}</span></button></div>
-              {showFeed && <>
-                <div className="api-status" aria-live="polite">
-                  <div>{apiLoading ? <p role="status">Đang tải bài viết từ API...</p> : apiError ? <p role="alert">{apiError}. Dữ liệu hiện có vẫn được giữ nguyên.</p> : <p>Đã tải dữ liệu API · {posts.filter(post => post.source === "api").length} bài API · {posts.filter(post => post.source !== "api").length} bài cục bộ</p>}</div>
-                  <button type="button" className="toggle-feed" onClick={loadApiPosts} disabled={apiLoading}>{apiLoading ? "Đang tải..." : "Tải lại từ API"}</button>
-                </div>
-                <div className="feed-tools"><label className="search-box"><span>⌕</span><input type="search" value={searchText} onChange={e => setSearchText(e.target.value)} placeholder="Tìm theo tên thành viên hoặc nội dung..."/>{searchText && <button onClick={() => setSearchText("")}>×</button>}</label><select value={sortBy} onChange={e => setSortBy(e.target.value)}><option value="newest">Mới nhất</option><option value="popular">Nhiều lượt thích</option></select></div>
-                <div className="filter-tabs"><button className={activeFilter === "all" ? "filter-tab active" : "filter-tab"} onClick={() => setActiveFilter("all")}>Tất cả</button><button className={activeFilter === "popular" ? "filter-tab active" : "filter-tab"} onClick={() => setActiveFilter("popular")}>Nổi bật</button><button className={activeFilter === "mine" ? "filter-tab active" : "filter-tab"} onClick={() => setActiveFilter("mine")}>Của tôi</button></div>
-                <NewsFeed posts={visiblePosts} onLike={handleLike} onComment={handleComment} onLikeComment={handleLikeComment} onDeletePost={handleDeletePost} onUpdatePost={handleUpdatePost} onOpenProfile={openProfile} user={user}/>
-                {visiblePosts.length === 0 && <div className="empty-state"><div>⌕</div><h3>Chưa tìm thấy bài viết</h3><p>Thử từ khóa khác hoặc thay đổi bộ lọc nhé.</p><button onClick={() => {setSearchText("");setActiveFilter("all");}}>Xóa bộ lọc</button></div>}
-              </>}
-              {!showFeed && <div className="feed-hidden"><div className="hidden-icon">◷</div><h3>Bảng tin đang được ẩn</h3><p>Chọn “Hiện bảng tin” để xem lại các bài viết.</p></div>}
-            </>
-          )}
+              posts={posts.filter(post => post.authorId === (selectedProfileId || user.id))}
+              isOwnProfile={!selectedProfileId || selectedProfileId === user.id}
+              onBack={() => { setSelectedProfileId(null); navigate("/"); }}
+              onSave={updateProfile} feedProps={feedProps}
+            /></ProfilePage>}/>
+            <Route path="/about" element={<AboutPage user={user}/>}/>
+            <Route path="/help" element={<HelpPage/>}/>
+            <Route path="*" element={<section className="router-page-card"><h2>Không tìm thấy trang</h2><p>Địa chỉ bạn truy cập không tồn tại.</p><button type="button" className="toggle-feed" onClick={() => navigate("/")}>Về trang chủ</button></section>}/>
+          </Routes>
         </section>
 
         <aside className="right-sidebar">
